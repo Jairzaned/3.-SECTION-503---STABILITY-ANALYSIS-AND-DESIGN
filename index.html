@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSCP Section 503 - Stability Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e3a8a',
+                        secondary: '#3b82f6',
+                        accent: '#f59e0b',
+                        dark: '#1e293b',
+                        light: '#f8fafc'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- MathJax for rendering equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #334155; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .nav-button.active { background-color: #eff6ff; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; font-weight: 600; }
+        .formula-box { background-color: #f8fafc; border-left: 4px solid #3b82f6; padding: 1rem; margin: 1rem 0; border-radius: 0 0.375rem 0.375rem 0; }
+        
+        /* Custom styles for simple diagrams using CSS */
+        .frame-diagram {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+        }
+        .column { position: absolute; width: 8px; background-color: #475569; bottom: 0; }
+        .beam { position: absolute; height: 8px; background-color: #475569; }
+        .force-arrow { position: absolute; color: #ef4444; font-weight: bold; }
+        
+        /* P-delta effects */
+        .column.deflected { 
+            background-color: transparent; 
+            border-left: 8px dashed #94a3b8; 
+            transform-origin: bottom center;
+            transform: skewX(-15deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="bg-primary text-white shadow-md z-10 sticky top-0">
+        <div class="container mx-auto px-4 py-6">
+            <h1 class="text-2xl md:text-3xl font-bold">NSCP Section 503</h1>
+            <p class="text-blue-200 mt-1">Stability Analysis and Design Guide</p>
+        </div>
+        <nav class="bg-white shadow-sm flex overflow-x-auto">
+            <div class="container mx-auto px-4 flex">
+                <button class="nav-button active whitespace-nowrap px-6 py-3 text-sm font-medium text-gray-600 hover:text-primary transition-colors focus:outline-none" onclick="openTab('general')">1. General Requirements</button>
+                <button class="nav-button whitespace-nowrap px-6 py-3 text-sm font-medium text-gray-600 hover:text-primary transition-colors focus:outline-none" onclick="openTab('systems')">2. System Stability</button>
+                <button class="nav-button whitespace-nowrap px-6 py-3 text-sm font-medium text-gray-600 hover:text-primary transition-colors focus:outline-none" onclick="openTab('analysis')">3. Second-Order Analysis</button>
+                <button class="nav-button whitespace-nowrap px-6 py-3 text-sm font-medium text-gray-600 hover:text-primary transition-colors focus:outline-none" onclick="openTab('calculator')">4. B₁ / B₂ Calculator</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
+
+        <section id="general" class="tab-content active bg-white rounded-lg shadow-sm p-6 md:p-8">
+            <h2 class="text-2xl font-bold text-dark mb-4 border-b pb-2">503.1.1 General Stability Requirements</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                <div>
+                    <p class="mb-4 text-gray-700 leading-relaxed">
+                        Stability must be provided for the structure as a whole and for each of its elements. The analysis must consider second-order effects:
+                    </p>
+                    <ul class="list-disc pl-5 mb-4 space-y-2 text-gray-700">
+                        <li><strong>\( P - \Delta \) effects:</strong> Displacements of braced points (overall structure sway).</li>
+                        <li><strong>\( P - \delta \) effects:</strong> Displacements between brace points (individual member curvature).</li>
+                        <li>Flexural, shear, and axial deformations.</li>
+                        <li>Geometric imperfections and member stiffness reduction.</li>
+                    </ul>
+                    <p class="text-gray-700 bg-blue-50 p-3 rounded border border-blue-100 text-sm">
+                        <em>Key Takeaway:</em> The design must ensure that individual members and the structural system act together to resist loads without buckling or collapsing.
+                    </p>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-6 border flex flex-col items-center">
+                    <h3 class="font-semibold text-center mb-6">Understanding P-Δ and P-δ Effects</h3>
+                    
+                    <!-- CSS Diagram for P-Delta -->
+                    <div class="relative w-64 h-48 mb-4 border-b-2 border-gray-400">
+                        <!-- Original Frame (Dashed) -->
+                        <div class="absolute left-10 bottom-0 w-[4px] h-32 border-l-2 border-dashed border-gray-400"></div>
+                        <div class="absolute right-10 bottom-0 w-[4px] h-32 border-l-2 border-dashed border-gray-400"></div>
+                        <div class="absolute left-10 bottom-32 w-44 h-[2px] border-t-2 border-dashed border-gray-400"></div>
+                        
+                        <!-- Deflected Frame -->
+                        <div class="absolute left-10 bottom-0 w-[4px] h-32 bg-gray-800 transform origin-bottom skew-x-[-15deg]"></div>
+                        <div class="absolute right-10 bottom-0 w-[4px] h-32 bg-gray-800 transform origin-bottom skew-x-[-15deg]"></div>
+                        <!-- Deflected Beam -->
+                        <div class="absolute left-2 bottom-32 w-44 h-[4px] bg-gray-800 translate-x-[34px]"></div>
+                        
+                        <!-- P Load -->
+                        <div class="absolute left-20 top-4 text-red-500 font-bold flex flex-col items-center">
+                            <span>↓ P</span>
+                        </div>
+                        <div class="absolute right-2 top-4 text-red-500 font-bold flex flex-col items-center">
+                            <span>↓ P</span>
+                        </div>
+                        
+                        <!-- Lateral Load -->
+                        <div class="absolute left-0 top-16 text-blue-500 font-bold flex items-center">
+                            <span>H →</span>
+                        </div>
+                        
+                        <!-- Delta (Δ) indicator -->
+                        <div class="absolute right-[-10px] top-12 text-sm text-green-600 font-bold flex items-center">
+                            <span>← Δ →</span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 text-center mt-2"><strong>P-Δ Effect:</strong> Gravity load (P) acting on the lateral displacement (Δ) creates secondary overturning moments.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="systems" class="tab-content bg-white rounded-lg shadow-sm p-6 md:p-8">
+            <h2 class="text-2xl font-bold text-dark mb-4 border-b pb-2">503.1.3 System Stability Design</h2>
+            <p class="mb-6 text-gray-700">Lateral stability is provided by lateral load resisting systems. Requirements vary based on the framing system type.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Braced Frames -->
+                <div class="border rounded-lg p-5 hover:shadow-md transition-shadow">
+                    <div class="h-32 mb-4 relative flex justify-center items-end border-b border-gray-200 pb-2">
+                        <!-- SVG Braced Frame -->
+                        <svg width="100" height="100" viewBox="0 0 100 100">
+                            <rect x="10" y="10" width="80" height="80" fill="none" stroke="#475569" stroke-width="4"/>
+                            <line x1="10" y1="10" x2="90" y2="90" stroke="#3b82f6" stroke-width="3"/>
+                            <line x1="10" y1="50" x2="90" y2="50" stroke="#475569" stroke-width="4"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-primary">Braced-Frame Systems</h3>
+                    <p class="text-sm text-gray-600 mb-2">Lateral stability provided solely by diagonal bracing, shear walls, etc.</p>
+                    <div class="bg-blue-50 p-2 text-sm rounded font-mono text-center">
+                        Effective Length Factor: <strong>K = 1.0</strong>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">(Unless analysis indicates a smaller value)</p>
+                </div>
+
+                <!-- Moment Frames -->
+                <div class="border rounded-lg p-5 hover:shadow-md transition-shadow">
+                    <div class="h-32 mb-4 relative flex justify-center items-end border-b border-gray-200 pb-2">
+                        <!-- SVG Moment Frame -->
+                        <svg width="100" height="100" viewBox="0 0 100 100">
+                            <path d="M 20 90 L 20 20 L 80 20 L 80 90" fill="none" stroke="#475569" stroke-width="6" stroke-linejoin="round"/>
+                            <circle cx="20" cy="20" r="4" fill="#ef4444"/>
+                            <circle cx="80" cy="20" r="4" fill="#ef4444"/>
+                            <path d="M 20 55 L 80 55" fill="none" stroke="#475569" stroke-width="4"/>
+                            <circle cx="20" cy="55" r="3" fill="#ef4444"/>
+                            <circle cx="80" cy="55" r="3" fill="#ef4444"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-primary">Moment-Frame Systems</h3>
+                    <p class="text-sm text-gray-600 mb-2">Lateral stability provided by the flexural stiffness of connected beams and columns.</p>
+                    <div class="bg-yellow-50 p-2 text-sm rounded text-center">
+                        K or \(F_e\) determined per Section 503.2
+                    </div>
+                </div>
+
+                <!-- Gravity Frames -->
+                <div class="border rounded-lg p-5 hover:shadow-md transition-shadow">
+                    <div class="h-32 mb-4 relative flex justify-center items-end border-b border-gray-200 pb-2">
+                         <!-- SVG Gravity Frame -->
+                         <svg width="100" height="100" viewBox="0 0 100 100">
+                            <line x1="20" y1="20" x2="20" y2="90" stroke="#475569" stroke-width="4"/>
+                            <line x1="50" y1="20" x2="50" y2="90" stroke="#475569" stroke-width="4"/>
+                            <line x1="80" y1="20" x2="80" y2="90" stroke="#475569" stroke-width="4"/>
+                            <!-- Beams with simple connections -->
+                            <line x1="22" y1="20" x2="48" y2="20" stroke="#94a3b8" stroke-width="4"/>
+                            <line x1="52" y1="20" x2="78" y2="20" stroke="#94a3b8" stroke-width="4"/>
+                            <circle cx="20" cy="20" r="2" fill="white" stroke="#475569"/>
+                            <circle cx="50" cy="20" r="2" fill="white" stroke="#475569"/>
+                            <circle cx="80" cy="20" r="2" fill="white" stroke="#475569"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-primary">Gravity Framing</h3>
+                    <p class="text-sm text-gray-600 mb-2">Designed based on actual length. P-Δ effects must be transferred to lateral resisting systems.</p>
+                    <div class="bg-blue-50 p-2 text-sm rounded font-mono text-center">
+                        Effective Length Factor: <strong>K = 1.0</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="analysis" class="tab-content bg-white rounded-lg shadow-sm p-6 md:p-8">
+            <h2 class="text-2xl font-bold text-dark mb-4 border-b pb-2">503.2.1.2 Amplified First-Order Elastic Analysis</h2>
+            <p class="mb-4 text-gray-700">
+                This is an approximate second-order analysis procedure to calculate required strengths. It uses amplification factors (\(B_1\) and \(B_2\)) applied to forces and moments from a first-order analysis.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Equations -->
+                <div class="space-y-4">
+                    <div class="formula-box">
+                        <h4 class="font-bold text-sm text-gray-500 uppercase tracking-wider mb-2">Required Flexural Strength</h4>
+                        <div class="text-xl text-center py-2 overflow-x-auto">
+                            $$ M_r = B_1 M_{nt} + B_2 M_{lt} \quad (503.2-1a) $$
+                        </div>
+                    </div>
+                    
+                    <div class="formula-box">
+                        <h4 class="font-bold text-sm text-gray-500 uppercase tracking-wider mb-2">Required Axial Strength</h4>
+                        <div class="text-xl text-center py-2 overflow-x-auto">
+                            $$ P_r = P_{nt} + B_2 P_{lt} \quad (503.2-1b) $$
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded text-sm">
+                        <h4 class="font-bold text-yellow-800">Amplifier Definitions:</h4>
+                        <ul class="list-none space-y-2 mt-2">
+                            <li><strong>\(B_1\)</strong>: Accounts for P-\( \delta \) (member curvature) effects. Multiplies non-sway moments (\(M_{nt}\)).</li>
+                            <li><strong>\(B_2\)</strong>: Accounts for P-\( \Delta \) (frame sway) effects. Multiplies sway moments (\(M_{lt}\)) and forces.</li>
+                            <li><strong>\(nt\)</strong>: Assumes NO lateral translation (non-sway).</li>
+                            <li><strong>\(lt\)</strong>: Caused by lateral translation only (sway).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- B1 B2 formulas -->
+                <div class="space-y-4">
+                    <div class="formula-box bg-blue-50 border-blue-400">
+                        <h4 class="font-bold text-sm text-gray-700 mb-2">Calculating \(B_1\)</h4>
+                        <div class="text-lg text-center overflow-x-auto">
+                            $$ B_1 = \frac{C_m}{1 - \alpha P_r / P_{e1}} \ge 1 \quad (503.2-2) $$
+                        </div>
+                        <p class="text-xs text-gray-600 mt-2">Where \(C_m = 0.6 - 0.4(M_1/M_2)\) for beam-columns not subject to transverse loading.</p>
+                        <p class="text-xs text-gray-600 mt-1">\( \alpha = 1.00 \) (LRFD) or \( 1.60 \) (ASD)</p>
+                    </div>
+
+                    <div class="formula-box bg-green-50 border-green-400">
+                        <h4 class="font-bold text-sm text-gray-700 mb-2">Calculating \(B_2\)</h4>
+                        <div class="text-lg text-center overflow-x-auto">
+                            $$ B_2 = \frac{1}{1 - \frac{\alpha \Sigma P_{nt}}{\Sigma P_{e2}}} \ge 1 \quad (503.2-3) $$
+                        </div>
+                        <p class="text-xs text-gray-600 mt-2">Where \( \Sigma P_{e2} = R_m \frac{\Sigma H L}{\Delta_H} \) (Eq 503.2-6b)</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="calculator" class="tab-content bg-white rounded-lg shadow-sm p-6 md:p-8">
+            <h2 class="text-2xl font-bold text-dark mb-4 border-b pb-2">Amplification Factors Calculator</h2>
+            <p class="mb-6 text-gray-700">Estimate \(B_1\) and \(B_2\) based on structural analysis inputs.</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Input Form -->
+                <div class="bg-gray-50 p-6 rounded-lg border">
+                    <form id="ampForm" onsubmit="event.preventDefault(); calculateAmplifiers();">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Design Method</label>
+                            <select id="method" class="w-full p-2 border border-gray-300 rounded focus:ring-primary focus:border-primary">
+                                <option value="1.0">LRFD (α = 1.0)</option>
+                                <option value="1.6">ASD (α = 1.6)</option>
+                            </select>
+                        </div>
+                        
+                        <h3 class="font-bold text-primary mt-6 mb-3 border-b pb-1">B₁ Parameters (Member P-δ)</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">\(P_r\) (Required Axial, kN)</label>
+                                <input type="number" id="pr" value="500" class="w-full p-2 border border-gray-300 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">\(P_{e1}\) (Elastic Critical, kN)</label>
+                                <input type="number" id="pe1" value="2500" class="w-full p-2 border border-gray-300 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">\(C_m\) Coefficient</label>
+                                <input type="number" id="cm" value="0.85" step="0.01" class="w-full p-2 border border-gray-300 rounded" required>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-primary mt-6 mb-3 border-b pb-1">B₂ Parameters (Story P-Δ)</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">\(\Sigma P_{nt}\) (Total Story Gravity Load, kN)</label>
+                                <input type="number" id="sumPnt" value="4000" class="w-full p-2 border border-gray-300 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Story Shear \(\Sigma H\) (kN)</label>
+                                <input type="number" id="sumH" value="200" class="w-full p-2 border border-gray-300 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Story Height \(L\) (mm)</label>
+                                <input type="number" id="L" value="4000" class="w-full p-2 border border-gray-300 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Drift \(\Delta_H\) (mm)</label>
+                                <input type="number" id="deltaH" value="15" class="w-full p-2 border border-gray-300 rounded" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">\(R_m\) (1.0 Braced, 0.85 Moment)</label>
+                                <select id="rm" class="w-full p-2 border border-gray-300 rounded">
+                                    <option value="0.85">0.85 (Moment Frame)</option>
+                                    <option value="1.0">1.0 (Braced Frame)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="mt-6 w-full bg-primary hover:bg-blue-800 text-white font-bold py-3 px-4 rounded transition-colors">
+                            Calculate Amplifiers
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Results Display -->
+                <div class="bg-gray-800 text-white p-6 rounded-lg shadow-inner flex flex-col justify-center relative overflow-hidden">
+                    <!-- Decorative background element -->
+                    <div class="absolute -right-10 -top-10 text-gray-700 opacity-20 text-9xl font-bold font-serif">\</div>
+                    
+                    <h3 class="text-xl font-bold mb-6 text-blue-300 border-b border-gray-700 pb-2">Results</h3>
+                    
+                    <div class="space-y-6 z-10">
+                        <div class="bg-gray-900 p-4 rounded-lg border border-gray-700">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-400 text-sm">P-δ Amplifier (\(B_1\))</span>
+                                <span id="b1-status" class="text-xs px-2 py-1 rounded bg-green-900 text-green-300">Valid</span>
+                            </div>
+                            <div class="text-4xl font-mono text-white" id="res-b1">1.000</div>
+                            <div class="text-xs text-gray-500 mt-2" id="b1-formula">Formula...</div>
+                        </div>
+
+                        <div class="bg-gray-900 p-4 rounded-lg border border-gray-700">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-400 text-sm">P-Δ Amplifier (\(B_2\))</span>
+                                <span id="b2-status" class="text-xs px-2 py-1 rounded bg-green-900 text-green-300">Valid</span>
+                            </div>
+                            <div class="text-4xl font-mono text-white" id="res-b2">1.000</div>
+                            <div class="text-xs text-gray-500 mt-2" id="b2-formula">Formula...</div>
+                        </div>
+                        
+                        <div class="mt-4 p-3 bg-blue-900 bg-opacity-30 border border-blue-800 rounded text-sm text-blue-200">
+                            <p id="design-check-msg">Calculate to see design checks based on Section 503.2.2.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Tab switching logic
+        function openTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            // Deactivate all buttons
+            document.querySelectorAll('.nav-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabId).classList.add('active');
+            // Activate clicked button
+            event.currentTarget.classList.add('active');
+        }
+
+        // Calculation logic based on Section 503 formulas
+        function calculateAmplifiers() {
+            try {
+                // Get inputs
+                const alpha = parseFloat(document.getElementById('method').value);
+                
+                // B1 inputs
+                const pr = parseFloat(document.getElementById('pr').value);
+                const pe1 = parseFloat(document.getElementById('pe1').value);
+                const cm = parseFloat(document.getElementById('cm').value);
+                
+                // B2 inputs
+                const sumPnt = parseFloat(document.getElementById('sumPnt').value);
+                const sumH = parseFloat(document.getElementById('sumH').value);
+                const L = parseFloat(document.getElementById('L').value);
+                const deltaH = parseFloat(document.getElementById('deltaH').value);
+                const rm = parseFloat(document.getElementById('rm').value);
+
+                // --- Calculate B1 ---
+                // Formula 503.2-2: B1 = Cm / (1 - alpha * Pr / Pe1) >= 1
+                let b1_val = 1.0;
+                let b1_ratio = (alpha * pr) / pe1;
+                let b1_status = "Valid";
+                let b1_status_class = "bg-green-900 text-green-300";
+
+                if (b1_ratio >= 1) {
+                    b1_val = "Error";
+                    b1_status = "Instability: αPr ≥ Pe1";
+                    b1_status_class = "bg-red-900 text-red-300";
+                    document.getElementById('res-b1').innerText = b1_val;
+                } else {
+                    b1_val = cm / (1 - b1_ratio);
+                    b1_val = Math.max(1.0, b1_val); // Minimum value is 1
+                    document.getElementById('res-b1').innerText = b1_val.toFixed(3);
+                }
+                
+                document.getElementById('b1-status').innerText = b1_status;
+                document.getElementById('b1-status').className = `text-xs px-2 py-1 rounded ${b1_status_class}`;
+                document.getElementById('b1-formula').innerText = `${cm} / (1 - ${alpha} * ${pr} / ${pe1})`;
+
+                // --- Calculate B2 ---
+                // First calculate Sum(Pe2) based on Eq 503.2-6b: Rm * Sum(H) * L / DeltaH
+                const sumPe2 = rm * (sumH * L) / deltaH;
+                
+                // Formula 503.2-3: B2 = 1 / (1 - alpha * Sum(Pnt) / Sum(Pe2)) >= 1
+                let b2_val = 1.0;
+                let b2_ratio = (alpha * sumPnt) / sumPe2;
+                let b2_status = "Valid";
+                let b2_status_class = "bg-green-900 text-green-300";
+
+                if (b2_ratio >= 1) {
+                    b2_val = "Error";
+                    b2_status = "Instability: αΣPnt ≥ ΣPe2";
+                    b2_status_class = "bg-red-900 text-red-300";
+                    document.getElementById('res-b2').innerText = b2_val;
+                } else {
+                    b2_val = 1 / (1 - b2_ratio);
+                    b2_val = Math.max(1.0, b2_val); // Minimum value is 1
+                    document.getElementById('res-b2').innerText = b2_val.toFixed(3);
+                }
+
+                document.getElementById('b2-status').innerText = b2_status;
+                document.getElementById('b2-status').className = `text-xs px-2 py-1 rounded ${b2_status_class}`;
+                document.getElementById('b2-formula').innerText = `1 / (1 - ${alpha} * ${sumPnt} / ${sumPe2.toFixed(0)})`;
+
+                // --- Design Checks (Section 503.2.2) ---
+                let checkMsg = "";
+                if (b2_val !== "Error") {
+                    // Using B2 as a proxy for ratio of second-order to first-order drift per User Note 503.2.2
+                    if (b2_val <= 1.1) {
+                        checkMsg = `B₂ = ${b2_val.toFixed(3)} ≤ 1.1. Per 503.2.2.1(4), members are permitted to be designed using K=1.0.`;
+                    } else if (b2_val <= 1.5) {
+                        checkMsg = `1.1 < B₂ = ${b2_val.toFixed(3)} ≤ 1.5. K factor must be determined from sidesway buckling analysis for moment frames. Amplified first-order analysis is permitted.`;
+                    } else {
+                        checkMsg = `B₂ = ${b2_val.toFixed(3)} > 1.5. Per 503.2.2, required strengths MUST be determined by the Direct Analysis Method (Appendix A-7).`;
+                        document.getElementById('b2-status').innerText = "Warning > 1.5";
+                        document.getElementById('b2-status').className = "text-xs px-2 py-1 rounded bg-yellow-900 text-yellow-300";
+                    }
+                } else {
+                    checkMsg = "Cannot perform design checks due to instability.";
+                }
+                document.getElementById('design-check-msg').innerText = checkMsg;
+
+            } catch (error) {
+                console.error("Calculation error", error);
+            }
+        }
+        
+        // Run once on load to show initial values
+        window.onload = function() {
+            calculateAmplifiers();
+        };
+    </script>
+</body>
+</html>
